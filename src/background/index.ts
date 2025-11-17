@@ -77,6 +77,7 @@ const handleNewItems = async (items: Item[]) => {
   store.set({ items });
 };
 
+// When the downloads tab loads, send any queued items and clear the queue
 const handleNewTabOpened = async () => {
   const storage = await store.get();
 
@@ -91,18 +92,37 @@ const handleNewTabOpened = async () => {
   return true;
 };
 
-browser.runtime.onMessage.addListener(
-  async (message: Message, _, sendResponse: () => void) => {
-    if (message.type === "send-items-to-background") {
-      await handleNewItems(message.items);
-    }
-
-    if (message.type === "tab-opened") {
-      await handleNewTabOpened();
-    }
-
-    sendResponse();
+// IMPORTANT: Return a Promise to handle async operations in MV3
+// webextension-polyfill automatically handles the response for promises
+browser.runtime.onMessage.addListener(async (message: Message) => {
+  if (message.type === "ping") {
+    return { success: true };
   }
-);
+
+  if (message.type === "send-items-to-background") {
+    try {
+      await handleNewItems(message.items);
+      return { success: true };
+    } catch (error) {
+      console.error("Error handling new items:", error);
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      return { success: false, error: errorMessage };
+    }
+  }
+
+  if (message.type === "tab-opened") {
+    try {
+      await handleNewTabOpened();
+      return { success: true };
+    } catch (error) {
+      console.error("Error handling tab opened:", error);
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      return { success: false, error: errorMessage };
+    }
+  }
+
+  // Fallback
+  return { success: true };
+});
 
 export {};

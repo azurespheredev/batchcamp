@@ -8,7 +8,12 @@ export default defineConfig({
     react(),
     webExtension({
       browser: process.env.TARGET || "chrome",
+      manifest: "./manifest.json",
       additionalInputs: ["src/tab/index.html"],
+      // Manifest validation is enabled (requires vite-plugin-web-extension >=4.5.0)
+
+
+      // skipManifestValidation: false, // (default is false; can be omitted)
     }),
     sentryVitePlugin({
       org: "batchcamp-t7u",
